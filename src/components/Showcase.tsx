@@ -89,7 +89,7 @@ function ProjectCard({ item }: { item: typeof projects[0] }) {
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
         <div className="absolute inset-0 bg-white/0 group-hover:bg-white/5 transition-colors duration-300" />
       </div>
-      <div className="p-5 flex items-center justify-between">
+      <div className={`p-5 flex items-center justify-between${item.demo ? " border-t border-white/10" : ""}`}>
         <span className="text-[10px] uppercase tracking-[0.25em] text-white/40 font-mono">
           {item.tech}
         </span>
@@ -103,11 +103,7 @@ function ProjectCard({ item }: { item: typeof projects[0] }) {
           hover:bg-white/10 hover:text-white hover:border-white/30 
           transition-all duration-200 active:scale-95"
         >
-          {item.demo ? (
-            <svg aria-hidden="true" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M13 5h6v6m0-6-9 9M11 6H6a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-5" />
-            </svg>
-          ) : <GithubIcon />}
+          <GithubIcon />
         </a>
       </div>
     </div>
