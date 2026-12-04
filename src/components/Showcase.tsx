@@ -89,7 +89,7 @@ function ProjectCard({ item }: { item: typeof projects[0] }) {
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
         <div className="absolute inset-0 bg-white/0 group-hover:bg-white/5 transition-colors duration-300" />
       </div>
-      <div className={`p-5 flex items-center justify-between${item.demo ? " border-t border-white/10" : ""}`}>
+      <div className="p-5 flex items-center justify-between">
         <span className="text-[10px] uppercase tracking-[0.25em] text-white/40 font-mono">
           {item.tech}
         </span>
