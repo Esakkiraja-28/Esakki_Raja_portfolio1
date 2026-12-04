@@ -29,6 +29,12 @@ const projects = [
     thumbnail: "/assets/project-portfolio.png",
     github: "https://rajaportfolio1.vercel.app/",
   },
+  {
+    title: "Smart Lab Attendance System",
+    tech: "Python + OpenCV + YuNet + SFace",
+    thumbnail: "/assets/project-slas.svg",
+    demo: "https://smart-lab-attendance-system.vercel.app/",
+  },
 ];
 
 const certificates = [
@@ -77,7 +83,7 @@ function ProjectCard({ item }: { item: typeof projects[0] }) {
       <div className="relative h-48 overflow-hidden bg-white/5">
         <img
           src={item.thumbnail}
-          alt={item.tech}
+          alt={item.title ?? item.tech}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
@@ -88,7 +94,8 @@ function ProjectCard({ item }: { item: typeof projects[0] }) {
           {item.tech}
         </span>
         <a
-          href={item.github}
+          href={item.demo ?? item.github}
+          aria-label={item.title ? `Open ${item.title} live demo` : undefined}
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center justify-center w-8 h-8 rounded-full 
@@ -96,7 +103,11 @@ function ProjectCard({ item }: { item: typeof projects[0] }) {
           hover:bg-white/10 hover:text-white hover:border-white/30 
           transition-all duration-200 active:scale-95"
         >
-          <GithubIcon />
+          {item.demo ? (
+            <svg aria-hidden="true" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M13 5h6v6m0-6-9 9M11 6H6a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-5" />
+            </svg>
+          ) : <GithubIcon />}
         </a>
       </div>
     </div>
