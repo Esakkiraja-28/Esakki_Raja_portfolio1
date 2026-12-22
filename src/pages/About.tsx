@@ -465,7 +465,7 @@ export default function About() {
                         </div>
                         <div class="contact-item">
                             <span class="contact-icon">✉︎</span>
-                            <a href="mailto:resakki738@gmail.com">resakki738@gmail.com</a>
+                            <a href="mailto:Esakkiraja-28@outlook.com">Esakkiraja-28@outlook.com</a>
                         </div>
                         <div class="contact-item">
                             <span class="contact-icon">☎︎</span>

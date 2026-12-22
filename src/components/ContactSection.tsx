@@ -146,9 +146,9 @@ export default function ContactSection() {
                         {/* social icons */}
                         <div className="flex items-center justify-center lg:justify-start gap-5 mt-2">
 
-                            {/* gmail */}
+                            {/* email */}
                             <a
-                                href="mailto:resakki738@gmail.com"
+                                href="mailto:Esakkiraja-28@outlook.com"
                                 className="group relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl
                 border border-white/10
                 bg-white/[0.04]
