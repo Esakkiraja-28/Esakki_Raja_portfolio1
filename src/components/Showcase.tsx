@@ -130,7 +130,7 @@ function ProjectCard({ item }: { item: typeof projects[0] }) {
   );
 }
 
-function CertCard({ item, onPreview }: { item: typeof certificates[0]; onPreview: () => void }) {
+function CertCard({ item, onPreview }: { item: Certificate; onPreview: (button: HTMLButtonElement) => void }) {
   const [downloading, setDownloading] = useState(false);
 
   const handleDownload = async (e: React.MouseEvent) => {
@@ -155,12 +155,18 @@ function CertCard({ item, onPreview }: { item: typeof certificates[0]; onPreview
 
   return (
     <div
-      onClick={onPreview}
       className="group relative rounded-2xl border border-white/15 overflow-hidden bg-white/[0.06]
       hover:border-white/25 transition-all duration-500 cursor-pointer
       hover:-translate-y-2 hover:shadow-2xl hover:shadow-white/10 backdrop-blur-md"
       style={{ backdropFilter: "blur(20px)" }}
     >
+      <button
+        type="button"
+        aria-label={"Preview " + item.title}
+        aria-haspopup="dialog"
+        onClick={(event) => onPreview(event.currentTarget)}
+        className="absolute inset-0 z-10 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+      />
       <div className="relative h-48 overflow-hidden bg-white/5">
         <img
           src={item.thumbnail}
@@ -168,7 +174,7 @@ function CertCard({ item, onPreview }: { item: typeof certificates[0]; onPreview
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-black/30">
+        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300 bg-black/30">
           <span className="flex items-center gap-2 text-white text-xs font-semibold tracking-wide border border-white/40 rounded-full px-4 py-2 bg-black/40">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
               <circle cx="11" cy="11" r="7" />
@@ -186,8 +192,11 @@ function CertCard({ item, onPreview }: { item: typeof certificates[0]; onPreview
           {item.tech}
         </span>
         <button
+          type="button"
+          aria-label={"Download " + item.title}
           onClick={handleDownload}
-          className="flex items-center justify-center w-8 h-8 rounded-full 
+          disabled={downloading}
+          className="relative z-20 flex items-center justify-center w-8 h-8 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-50
           bg-white/5 border border-white/15 text-white/60 
           hover:bg-white/10 hover:text-white hover:border-white/30 
           transition-all duration-200 active:scale-95"
@@ -202,61 +211,125 @@ function CertCard({ item, onPreview }: { item: typeof certificates[0]; onPreview
 // ─── Certificate Lightbox ──────────────────────────────────────────────────
 function CertLightbox({
   item,
+  items,
+  opener,
+  onNavigate,
   onClose,
 }: {
-  item: typeof certificates[0] | null;
+  item: Certificate;
+  items: Certificate[];
+  opener: HTMLButtonElement | null;
+  onNavigate: (item: Certificate) => void;
   onClose: () => void;
 }) {
-  useEffect(() => {
-    if (!item) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
-    };
-  }, [item, onClose]);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const index = items.findIndex((entry) => entry.thumbnail === item.thumbnail);
+  const hasMultiple = items.length > 1 && index >= 0;
 
-  if (!item) return null;
+  // Native modal stays open across image changes, makes the page inert,
+  // and contains sequential keyboard focus.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const previousOverflow = document.body.style.overflow;
+    dialog.showModal();
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus();
+    return () => {
+      if (dialog.open) dialog.close();
+      document.body.style.overflow = previousOverflow;
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, [opener]);
+
+  const navigate = (direction: -1 | 1) => {
+    if (hasMultiple) {
+      onNavigate(items[(index + direction + items.length) % items.length]);
+    }
+  };
 
   return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-[999] flex items-center justify-center p-4 sm:p-8 bg-black/85"
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="certificate-preview-title"
+      aria-describedby="certificate-preview-status"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onKeyDown={(event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key === "Escape") {
+          event.preventDefault();
+          onClose();
+        } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+          event.preventDefault();
+          navigate(event.key === "ArrowLeft" ? -1 : 1);
+        }
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+      className="fixed inset-0 m-0 h-full w-full max-h-none max-w-none border-0 bg-black/85 p-4 pt-16 text-white backdrop:bg-black/70 sm:p-8 sm:pt-16 open:flex open:items-center open:justify-center"
       style={{ backdropFilter: "blur(8px)", animation: "fadeSlideUp 0.25s ease forwards" }}
     >
       <button
+        ref={closeRef}
+        type="button"
         onClick={onClose}
         aria-label="Close preview"
-        className="absolute top-5 right-5 sm:top-8 sm:right-8 flex items-center justify-center w-11 h-11 rounded-full
+        className="absolute top-3 right-3 sm:top-5 sm:right-5 flex items-center justify-center w-11 h-11 rounded-full
         bg-white/10 border border-white/20 text-white hover:bg-white/20 hover:border-white/40
-        transition-all duration-200 active:scale-95 z-10"
+        transition-all duration-200 active:scale-95 z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
       >
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+        <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
           <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
         </svg>
       </button>
 
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="relative max-w-4xl w-full max-h-[85vh] flex flex-col items-center gap-4"
-      >
+      <div className="relative max-w-4xl w-full max-h-full overflow-y-auto flex flex-col items-center gap-3 pb-2">
         <img
           src={item.thumbnail}
           alt={item.title}
-          className="max-w-full max-h-[70vh] object-contain rounded-xl border border-white/15 shadow-2xl shadow-black/60 bg-white/5"
+          className="max-w-full max-h-[62vh] object-contain rounded-xl border border-white/15 shadow-2xl shadow-black/60 bg-white/5"
         />
-        <div className="text-center px-4">
-          <p className="text-white font-semibold text-sm sm:text-base">{item.title}</p>
-          <p className="text-white/40 text-[10px] sm:text-xs uppercase tracking-[0.25em] font-mono mt-1">
+        <div className="text-center px-4" aria-live="polite" aria-atomic="true">
+          <p id="certificate-preview-title" className="text-white font-semibold text-sm sm:text-base">{item.title}</p>
+          <p className="text-white/60 text-[10px] sm:text-xs uppercase tracking-[0.25em] font-mono mt-1">
             {item.tech}
           </p>
         </div>
+        <div className="flex items-center justify-center gap-3">
+          <button
+            type="button"
+            aria-label="Previous certificate"
+            onClick={() => navigate(-1)}
+            disabled={!hasMultiple}
+            className="w-11 h-11 rounded-full border border-white/20 bg-white/10 flex items-center justify-center hover:bg-white/20 disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <path d="m15 18-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          <p id="certificate-preview-status" role="status" className="text-xs sm:text-sm text-white/70">
+            Certificate {index + 1} of {items.length}
+          </p>
+          <button
+            type="button"
+            aria-label="Next certificate"
+            onClick={() => navigate(1)}
+            disabled={!hasMultiple}
+            className="w-11 h-11 rounded-full border border-white/20 bg-white/10 flex items-center justify-center hover:bg-white/20 disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <path d="m9 18 6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        </div>
+        {hasMultiple && <p className="hidden sm:block text-[11px] text-white/60">Use Left and Right arrow keys to browse, Escape to close.</p>}
       </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -508,7 +581,8 @@ export default function ShowcaseSection() {
   const visibleCertificates = certificates.filter(
     (item) => certificateFilter === "all" || item.category === certificateFilter
   );
-  const [lightboxItem, setLightboxItem] = useState<typeof certificates[0] | null>(null);
+  const [lightboxItem, setLightboxItem] = useState<Certificate | null>(null);
+  const lightboxOpener = useRef<HTMLButtonElement | null>(null);
   const touchStartX = useRef<number | null>(null);
 
   const switchTab = useCallback(
@@ -660,7 +734,13 @@ export default function ShowcaseSection() {
                     className="opacity-0"
                     style={{ animation: `fadeSlideUp 0.5s ease ${i * 0.08}s forwards` }}
                   >
-                    <CertCard item={item} onPreview={() => setLightboxItem(item)} />
+                    <CertCard
+                      item={item}
+                      onPreview={(button) => {
+                        lightboxOpener.current = button;
+                        setLightboxItem(item);
+                      }}
+                    />
                   </div>
                 ))}
               </div>
@@ -701,7 +781,15 @@ export default function ShowcaseSection() {
         }
       `}</style>
 
-      <CertLightbox item={lightboxItem} onClose={() => setLightboxItem(null)} />
+      {lightboxItem && (
+        <CertLightbox
+          item={lightboxItem}
+          items={visibleCertificates}
+          opener={lightboxOpener.current}
+          onNavigate={setLightboxItem}
+          onClose={() => setLightboxItem(null)}
+        />
+      )}
     </section>
   );
 }
