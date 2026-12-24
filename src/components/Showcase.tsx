@@ -37,19 +37,36 @@ const projects = [
   },
 ];
 
-const certificates = [
-  { title: "Advanced Diploma in Python Programming — CSC Computer Education", tech: "Jan – May 2024", thumbnail: "/assets/certificates/ADPP.jpeg" },
-  { title: "Full Stack Web Development (React) — Online Course, Novitech R&D", tech: "Jul – Aug 2025", thumbnail: "/assets/certificates/FSD_2.jpeg" },
-  { title: "Machine Learning — One Day Masterclass, Pantech E-Learning", tech: "Sep 2025", thumbnail: "/assets/certificates/ML_3.jpeg" },
-  { title: "Full Stack Development — 30 Days Masterclass, Novitech R&D", tech: "Feb – Mar 2026", thumbnail: "/assets/certificates/MC_4.jpg" },
-  { title: "Full Stack Development (React) — Internship, Novitech R&D", tech: "Feb – Mar 2026", thumbnail: "/assets/certificates/IN_5.jpg" },
-  { title: "UI/UX Design — Internship, Novitech R&D", tech: "Feb – Mar 2026", thumbnail: "/assets/certificates/UI_6.jpg" },
-  { title: "MERN Stack Development — 3 Month Internship, Novitech R&D", tech: "Feb – May 2026", thumbnail: "/assets/certificates/MS_7.jpg" },
-  { title: "Full Stack Development — One-Month Internship, TechVolt Software", tech: "1–30 Jun 2026", thumbnail: "/assets/certificates/IN_8.jpeg" },
-  { title: "Full Stack Development — One-Month Training, TechVolt Software", tech: "1–30 Jun 2026", thumbnail: "/assets/certificates/TR_9.jpeg" },
-  { title: "First Prize — Digital Portfolio Development Competition, Pope’s College", tech: "15 Jul 2026", thumbnail: "/assets/certificates/pope-college-portfolio-first-prize-2026.jpg" },
-  { title: "Industrial Visit — Azentra Global (AK Info Park, Nagercoil)", tech: "10 Sep 2026 · One Day", thumbnail: "/assets/certificates/azentra-global-industrial-visit-2026.jpg" },
-  { title: "Industrial Visit — Digisailor, Thoothukudi", tech: "13 Oct 2026 · One Day", thumbnail: "/assets/certificates/digisailor-industrial-visit-2026.jpg" },
+type CertificateCategory = "internships" | "training" | "awards" | "industrial-visits";
+type CertificateFilter = "all" | CertificateCategory;
+type Certificate = {
+  title: string;
+  tech: string;
+  thumbnail: string;
+  category: CertificateCategory;
+};
+
+const certificates: Certificate[] = [
+  { title: "Advanced Diploma in Python Programming — CSC Computer Education", tech: "Jan – May 2024", thumbnail: "/assets/certificates/ADPP.jpeg", category: "training" },
+  { title: "Full Stack Web Development (React) — Online Course, Novitech R&D", tech: "Jul – Aug 2025", thumbnail: "/assets/certificates/FSD_2.jpeg", category: "training" },
+  { title: "Machine Learning — One Day Masterclass, Pantech E-Learning", tech: "Sep 2025", thumbnail: "/assets/certificates/ML_3.jpeg", category: "training" },
+  { title: "Full Stack Development — 30 Days Masterclass, Novitech R&D", tech: "Feb – Mar 2026", thumbnail: "/assets/certificates/MC_4.jpg", category: "training" },
+  { title: "Full Stack Development (React) — Internship, Novitech R&D", tech: "Feb – Mar 2026", thumbnail: "/assets/certificates/IN_5.jpg", category: "internships" },
+  { title: "UI/UX Design — Internship, Novitech R&D", tech: "Feb – Mar 2026", thumbnail: "/assets/certificates/UI_6.jpg", category: "internships" },
+  { title: "MERN Stack Development — 3 Month Internship, Novitech R&D", tech: "Feb – May 2026", thumbnail: "/assets/certificates/MS_7.jpg", category: "internships" },
+  { title: "Full Stack Development — One-Month Internship, TechVolt Software", tech: "1–30 Jun 2026", thumbnail: "/assets/certificates/IN_8.jpeg", category: "internships" },
+  { title: "Full Stack Development — One-Month Training, TechVolt Software", tech: "1–30 Jun 2026", thumbnail: "/assets/certificates/TR_9.jpeg", category: "training" },
+  { title: "First Prize — Digital Portfolio Development Competition, Pope’s College", tech: "15 Jul 2026", thumbnail: "/assets/certificates/pope-college-portfolio-first-prize-2026.jpg", category: "awards" },
+  { title: "Industrial Visit — Azentra Global (AK Info Park, Nagercoil)", tech: "10 Sep 2026 · One Day", thumbnail: "/assets/certificates/azentra-global-industrial-visit-2026.jpg", category: "industrial-visits" },
+  { title: "Industrial Visit — Digisailor, Thoothukudi", tech: "13 Oct 2026 · One Day", thumbnail: "/assets/certificates/digisailor-industrial-visit-2026.jpg", category: "industrial-visits" },
+];
+
+const certificateFilters: { id: CertificateFilter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "internships", label: "Internships" },
+  { id: "training", label: "Training & Courses" },
+  { id: "awards", label: "Awards" },
+  { id: "industrial-visits", label: "Industrial Visits" },
 ];
 
 const GithubIcon = () => (
@@ -487,6 +504,10 @@ const tabs: { id: TabId; label: string }[] = [
 export default function ShowcaseSection() {
   const [active, setActive] = useState<TabId>("projects");
   const [animKey, setAnimKey] = useState(0);
+  const [certificateFilter, setCertificateFilter] = useState<CertificateFilter>("all");
+  const visibleCertificates = certificates.filter(
+    (item) => certificateFilter === "all" || item.category === certificateFilter
+  );
   const [lightboxItem, setLightboxItem] = useState<typeof certificates[0] | null>(null);
   const touchStartX = useRef<number | null>(null);
 
@@ -605,16 +626,44 @@ export default function ShowcaseSection() {
           )}
 
           {active === "certificates" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
-              {certificates.map((item, i) => (
-                <div
-                  key={i}
-                  className="opacity-0"
-                  style={{ animation: `fadeSlideUp 0.5s ease ${i * 0.08}s forwards` }}
-                >
-                  <CertCard item={item} onPreview={() => setLightboxItem(item)} />
-                </div>
-              ))}
+            <div>
+              <div role="group" aria-label="Filter certificates" className="flex flex-wrap items-center justify-center gap-2 mb-4">
+                {certificateFilters.map(({ id, label }) => {
+                  const selected = certificateFilter === id;
+                  const count = certificates.filter((item) => id === "all" || item.category === id).length;
+                  return (
+                    <button
+                      type="button"
+                      key={id}
+                      aria-pressed={selected}
+                      aria-controls="certificate-grid"
+                      onClick={() => setCertificateFilter(id)}
+                      className={`inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-xs font-medium border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+                        selected
+                          ? "bg-white/20 border-white/50 text-white"
+                          : "bg-white/5 border-white/15 text-white/70 hover:bg-white/10 hover:text-white"
+                      }`}
+                    >
+                      {label}
+                      <span aria-hidden="true" className="text-[10px] font-mono text-white/60">{count}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p role="status" className="text-center mb-6 text-xs text-white/60">
+                Showing {visibleCertificates.length} of {certificates.length} certificates
+              </p>
+              <div id="certificate-grid" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
+                {visibleCertificates.map((item, i) => (
+                  <div
+                    key={item.thumbnail}
+                    className="opacity-0"
+                    style={{ animation: `fadeSlideUp 0.5s ease ${i * 0.08}s forwards` }}
+                  >
+                    <CertCard item={item} onPreview={() => setLightboxItem(item)} />
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 
