@@ -45,8 +45,11 @@ const certificates = [
   { title: "Full Stack Development (React) — Internship, Novitech R&D", tech: "Feb – Mar 2026", thumbnail: "/assets/certificates/IN_5.jpg" },
   { title: "UI/UX Design — Internship, Novitech R&D", tech: "Feb – Mar 2026", thumbnail: "/assets/certificates/UI_6.jpg" },
   { title: "MERN Stack Development — 3 Month Internship, Novitech R&D", tech: "Feb – May 2026", thumbnail: "/assets/certificates/MS_7.jpg" },
-  { title: "Full Stack Java Development — Offline Internship, Techvolt Software", tech: "Jun 2026", thumbnail: "/assets/certificates/IN_8.jpeg" },
-  { title: "Full Stack Development Training, Techvolt Software", tech: "Jun 2026", thumbnail: "/assets/certificates/TR_9.jpeg" },
+  { title: "Full Stack Development — One-Month Internship, TechVolt Software", tech: "1–30 Jun 2026", thumbnail: "/assets/certificates/IN_8.jpeg" },
+  { title: "Full Stack Development — One-Month Training, TechVolt Software", tech: "1–30 Jun 2026", thumbnail: "/assets/certificates/TR_9.jpeg" },
+  { title: "First Prize — Digital Portfolio Development Competition, Pope’s College", tech: "15 Jul 2026", thumbnail: "/assets/certificates/pope-college-portfolio-first-prize-2026.jpg" },
+  { title: "Industrial Visit — Azentra Global (AK Info Park, Nagercoil)", tech: "10 Sep 2026 · One Day", thumbnail: "/assets/certificates/azentra-global-industrial-visit-2026.jpg" },
+  { title: "Industrial Visit — Digisailor, Thoothukudi", tech: "13 Oct 2026 · One Day", thumbnail: "/assets/certificates/digisailor-industrial-visit-2026.jpg" },
 ];
 
 const GithubIcon = () => (
