@@ -334,201 +334,237 @@ function CertLightbox({
 }
 
 // ─── 3D Dome Sphere Tech Stack ────────────────────────────────────────────────
-const ORBIT_TRACKS = [
-  { rx: 222, ry: 96, tilt: -28, phase: 0.24, speed: 0.85 },
-  { rx: 222, ry: 96, tilt: 28, phase: 0.40, speed: -0.65 },
-  { rx: 244, ry: 157, tilt: 0, phase: 0.32, speed: 0.50 },
-];
-
-function orbitPosition(index: number, rotation: number) {
-  const track = ORBIT_TRACKS[Math.floor(index / 5)];
-  const tilt = track.tilt * Math.PI / 180;
-  const angle = track.phase + (index % 5) * 2 * Math.PI / 5 + rotation * track.speed;
-  const x = track.rx * Math.cos(angle);
-  const y = track.ry * Math.sin(angle);
-  const depth = (Math.sin(angle) + 1) / 2;
-  return {
-    left: (320 + x * Math.cos(tilt) - y * Math.sin(tilt)) / 640 * 100 + "%",
-    top: (214 + x * Math.sin(tilt) + y * Math.cos(tilt)) / 440 * 100 + "%",
-    opacity: 0.72 + depth * 0.28,
-    transform: "translate(-50%, -50%) scale(" + (0.83 + depth * 0.17) + ")",
-    zIndex: Math.round(depth * 10) + 2,
-  };
-}
-
 function TechGrid() {
-  const nodes = useRef<(HTMLDivElement | null)[]>([]);
-  const rotation = useRef(0);
-  const pointer = useRef<{ id: number; x: number } | null>(null);
-  const [playing, setPlaying] = useState(() =>
-    typeof window !== "undefined" && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-  );
+  const containerRef = useRef<HTMLDivElement>(null);
+  const sceneRef = useRef<HTMLDivElement>(null);
+  const rotX = useRef(0.3);
+  const rotY = useRef(0);
+  const velX = useRef(0);
+  const velY = useRef(0.004);
+  const isDragging = useRef(false);
+  const lastMX = useRef(0);
+  const lastMY = useRef(0);
+  const dragVX = useRef(0);
+  const dragVY = useRef(0);
+  const rafId = useRef<number>();
+  const itemEls = useRef<HTMLDivElement[]>([]);
 
-  const paint = useCallback(() => {
-    nodes.current.forEach((node, index) => {
-      if (!node) return;
-      const position = orbitPosition(index, rotation.current);
-      Object.assign(node.style, position, { zIndex: String(position.zIndex) });
+  const RADIUS = 160;
+  const n = techStack.length;
+
+  // Fibonacci sphere positions
+  const positions = useRef<{ x: number; y: number; z: number }[]>([]);
+  useEffect(() => {
+    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+    positions.current = Array.from({ length: n }, (_, i) => {
+      const y = 1 - (i / (n - 1)) * 2;
+      const r = Math.sqrt(1 - y * y);
+      const theta = goldenAngle * i;
+      return { x: Math.cos(theta) * r, y, z: Math.sin(theta) * r };
     });
   }, []);
 
+  function project(pos: { x: number; y: number; z: number }, rx: number, ry: number) {
+    const cosY = Math.cos(ry), sinY = Math.sin(ry);
+    const x1 = pos.x * cosY - pos.z * sinY;
+    const z1 = pos.x * sinY + pos.z * cosY;
+    const cosX = Math.cos(rx), sinX = Math.sin(rx);
+    const y2 = pos.y * cosX - z1 * sinX;
+    const z2 = pos.y * sinX + z1 * cosX;
+    return { x: x1, y: y2, z: z2 };
+  }
+
   useEffect(() => {
-    const media = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    if (!media) return;
-    const motionChanged = () => { if (media.matches) setPlaying(false); };
-    media.addEventListener("change", motionChanged);
-    return () => media.removeEventListener("change", motionChanged);
+    const els = itemEls.current;
+
+    function render() {
+      if (!isDragging.current) {
+        rotY.current += velY.current;
+        rotX.current += velX.current;
+        velX.current *= 0.97;
+        velY.current = velY.current * 0.99 + 0.004 * 0.01;
+        if (rotX.current > 0.6) velX.current -= 0.0005;
+        if (rotX.current < -0.1) velX.current += 0.0005;
+      }
+
+      const projected = positions.current.map((pos, i) => ({
+        el: els[i],
+        p: project(pos, rotX.current, rotY.current),
+      }));
+
+      projected
+        .slice()
+        .sort((a, b) => a.p.z - b.p.z)
+        .forEach(({ el, p }, idx) => {
+          if (!el) return;
+          const x = p.x * RADIUS + 210 - 36;
+          const y = p.y * RADIUS + 210 - 36;
+          const depth = (p.z + 1) / 2;
+          const opacity = 0.25 + depth * 0.75;
+          const scale = 0.55 + depth * 0.55;
+          el.style.cssText = `position:absolute;left:${x}px;top:${y}px;opacity:${opacity};transform:scale(${scale});z-index:${idx};width:72px;height:72px;`;
+        });
+
+      rafId.current = requestAnimationFrame(render);
+    }
+
+    rafId.current = requestAnimationFrame(render);
+    return () => { if (rafId.current) cancelAnimationFrame(rafId.current); };
   }, []);
 
-  useEffect(() => {
-    paint();
-    if (!playing) return;
-    let frame = 0;
-    let lastTime: number | undefined;
-    const animate = (time: number) => {
-      if (lastTime !== undefined && !pointer.current) {
-        rotation.current += Math.min(time - lastTime, 50) * 0.00017;
-        paint();
-      }
-      lastTime = time;
-      frame = requestAnimationFrame(animate);
-    };
-    frame = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(frame);
-  }, [playing, paint]);
+  // Mouse events
+  const onMouseDown = (e: React.MouseEvent) => {
+    isDragging.current = true;
+    lastMX.current = e.clientX;
+    lastMY.current = e.clientY;
+    dragVX.current = 0;
+    dragVY.current = 0;
+  };
 
-  const rotate = (direction: number) => {
-    rotation.current += direction * 0.35;
-    paint();
+  useEffect(() => {
+    const onMouseMove = (e: MouseEvent) => {
+      if (!isDragging.current) return;
+      const dx = e.clientX - lastMX.current;
+      const dy = e.clientY - lastMY.current;
+      dragVX.current = dy * 0.005;
+      dragVY.current = dx * 0.005;
+      rotX.current += dragVX.current;
+      rotY.current += dragVY.current;
+      lastMX.current = e.clientX;
+      lastMY.current = e.clientY;
+    };
+    const onMouseUp = () => {
+      if (isDragging.current) {
+        velX.current = dragVX.current;
+        velY.current = dragVY.current || 0.004;
+        isDragging.current = false;
+      }
+    };
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", onMouseUp);
+    return () => {
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", onMouseUp);
+    };
+  }, []);
+
+  // Touch events
+  const onTouchStart = (e: React.TouchEvent) => {
+    isDragging.current = true;
+    lastMX.current = e.touches[0].clientX;
+    lastMY.current = e.touches[0].clientY;
+    dragVX.current = 0;
+    dragVY.current = 0;
+  };
+  const onTouchMove = (e: React.TouchEvent) => {
+    if (!isDragging.current) return;
+    const dx = e.touches[0].clientX - lastMX.current;
+    const dy = e.touches[0].clientY - lastMY.current;
+    dragVX.current = dy * 0.005;
+    dragVY.current = dx * 0.005;
+    rotX.current += dragVX.current;
+    rotY.current += dragVY.current;
+    lastMX.current = e.touches[0].clientX;
+    lastMY.current = e.touches[0].clientY;
+  };
+  const onTouchEnd = () => {
+    velX.current = dragVX.current;
+    velY.current = dragVY.current || 0.004;
+    isDragging.current = false;
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-center gap-3 text-white/50">
+    <div className="space-y-4">
+      {/* Decorative header */}
+      <div className="flex items-center justify-center gap-3 text-white/40">
         <div className="h-px w-10 bg-gradient-to-r from-transparent to-white/30" />
-        <span className="text-[10px] uppercase tracking-[0.35em] font-mono">
-          {techStack.length} technologies | Orbital skill globe
+        <span className="text-[10px] uppercase tracking-[0.4em] font-mono">
+          {techStack.length} technologies · daily stack
         </span>
         <div className="h-px w-10 bg-gradient-to-l from-transparent to-white/30" />
       </div>
 
-      <div className="relative mx-auto w-full max-w-[720px]">
+      {/* Dome sphere */}
+      <div
+        ref={containerRef}
+        className="relative w-full flex items-center justify-center select-none"
+        style={{ height: "460px", cursor: "grab" }}
+        onMouseDown={onMouseDown}
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
+      >
+        {/* Ambient glow */}
         <div
-          aria-hidden="true"
-          className="relative w-full aspect-[640/440] select-none cursor-grab active:cursor-grabbing"
-          style={{ touchAction: "pan-y", containerType: "inline-size" }}
-          onPointerDown={(event) => {
-            if (event.button !== 0 || !event.isPrimary) return;
-            pointer.current = { id: event.pointerId, x: event.clientX };
-            event.currentTarget.setPointerCapture(event.pointerId);
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              "radial-gradient(ellipse at center, rgba(255,255,255,0.03) 0%, transparent 70%)",
           }}
-          onPointerMove={(event) => {
-            if (pointer.current?.id !== event.pointerId) return;
-            rotation.current += (event.clientX - pointer.current.x) * 0.012;
-            pointer.current.x = event.clientX;
-            paint();
-          }}
-          onPointerUp={() => { pointer.current = null; }}
-          onPointerCancel={() => { pointer.current = null; }}
-          onLostPointerCapture={() => { pointer.current = null; }}
-          onTouchStart={(event) => event.stopPropagation()}
-          onTouchEnd={(event) => event.stopPropagation()}
-        >
-          <svg viewBox="0 0 640 440" className="absolute inset-0 h-full w-full pointer-events-none" fill="none">
-            <defs>
-              <radialGradient id="skillGlobeFill" cx="0.35" cy="0.27" r="0.78">
-                <stop offset="0" stopColor="#293347" stopOpacity="0.88" />
-                <stop offset="0.58" stopColor="#10151f" />
-                <stop offset="1" stopColor="#05070c" />
-              </radialGradient>
-              <radialGradient id="skillGlobeHalo">
-                <stop offset="0" stopColor="#8daac8" stopOpacity="0.19" />
-                <stop offset="0.6" stopColor="#8daac8" stopOpacity="0.06" />
-                <stop offset="1" stopColor="#8daac8" stopOpacity="0" />
-              </radialGradient>
-              <linearGradient id="skillOrbitLine" x1="0" y1="0" x2="1" y2="1">
-                <stop stopColor="#6694b8" stopOpacity="0.22" />
-                <stop offset="0.48" stopColor="#e2e8f0" stopOpacity="0.73" />
-                <stop offset="1" stopColor="#7ea6c8" stopOpacity="0.22" />
-              </linearGradient>
-              <clipPath id="skillSphereClip"><circle cx="320" cy="214" r="118" /></clipPath>
-            </defs>
-            <circle cx="320" cy="214" r="208" fill="url(#skillGlobeHalo)" />
-            {ORBIT_TRACKS.map((ring) => (
-              <g key={ring.tilt} transform={"rotate(" + ring.tilt + " 320 214)"}>
-                <ellipse cx="320" cy="214" rx={ring.rx} ry={ring.ry} stroke="#99c3e5" strokeOpacity="0.08" strokeWidth="5" />
-                <ellipse cx="320" cy="214" rx={ring.rx} ry={ring.ry} stroke="url(#skillOrbitLine)" strokeWidth="1.25" />
-              </g>
-            ))}
-            <circle cx="320" cy="214" r="126" stroke="#a7c5df" strokeOpacity="0.08" strokeWidth="5" />
-            <circle cx="320" cy="214" r="118" fill="url(#skillGlobeFill)" stroke="#b8d0e7" strokeOpacity="0.48" strokeWidth="1.3" />
-            <g clipPath="url(#skillSphereClip)" stroke="#a8c6df" strokeOpacity="0.19" strokeWidth="1">
-              <ellipse cx="320" cy="214" rx="94" ry="118" />
-              <ellipse cx="320" cy="214" rx="51" ry="118" />
-              <path d="M320 96V332M202 214H438" />
-              <ellipse cx="320" cy="170" rx="118" ry="28" />
-              <ellipse cx="320" cy="258" rx="118" ry="28" />
-              <ellipse cx="320" cy="128" rx="92" ry="15" />
-              <ellipse cx="320" cy="300" rx="92" ry="15" />
-            </g>
-            {ORBIT_TRACKS.map((ring) => (
-              <path
-                key={ring.tilt}
-                transform={"rotate(" + ring.tilt + " 320 214)"}
-                d={"M " + (320 - ring.rx) + " 214 A " + ring.rx + " " + ring.ry + " 0 0 0 " + (320 + ring.rx) + " 214"}
-                stroke="url(#skillOrbitLine)"
-                strokeWidth="1.5"
-              />
-            ))}
-            <text x="320" y="210" textAnchor="middle" fill="#dfe8f4" fontFamily="monospace" fontSize="15" fontWeight="600" letterSpacing="4">TECH STACK</text>
-            <text x="320" y="231" textAnchor="middle" fill="#a8bad1" fontFamily="monospace" fontSize="9" letterSpacing="3">15 TECHNOLOGIES</text>
-          </svg>
+        />
 
+        {/* Scene */}
+        <div
+          ref={sceneRef}
+          className="relative"
+          style={{ width: "420px", height: "420px" }}
+        >
           {techStack.map((tech, i) => (
             <div
               key={tech.name}
-              data-orbit-node={tech.name}
-              ref={(el) => { nodes.current[i] = el; }}
-              className="absolute flex flex-col items-center justify-center gap-1 rounded-xl border bg-black/90 px-1 py-1.5 pointer-events-none"
-              style={{
-                ...orbitPosition(i, 0),
-                width: "clamp(43px, 10cqw, 68px)",
-                minHeight: "clamp(41px, 9cqw, 62px)",
-                borderColor: tech.color + "80",
-                boxShadow: "0 0 14px -5px " + tech.color + "75, inset 0 0 10px -8px " + tech.color,
-              }}
+              ref={(el) => { if (el) itemEls.current[i] = el; }}
+              style={{ position: "absolute", width: 72, height: 72 }}
             >
-              <img src={tech.icon} alt="" draggable={false} loading="lazy" className="h-[clamp(17px,4.5cqw,30px)] w-[clamp(17px,4.5cqw,30px)] object-contain" />
-              <span className="font-mono leading-tight text-white/90 text-center text-[clamp(7px,1.45cqw,10px)]">{tech.name}</span>
+              <div
+                className="w-full h-full rounded-[18px] flex flex-col items-center justify-center gap-[5px] transition-[border-color] duration-200 hover:scale-110"
+                style={{
+                  border: "1px solid rgba(255,255,255,0.12)",
+                  background: "rgba(0,0,0,0.6)",
+                  backdropFilter: "blur(12px)",
+                  boxShadow: `0 0 20px -8px ${tech.color}55`,
+                  transition: "transform 0.2s, border-color 0.2s",
+                }}
+                onMouseEnter={(e) => {
+                  (e.currentTarget as HTMLDivElement).style.borderColor = "rgba(255,255,255,0.4)";
+                }}
+                onMouseLeave={(e) => {
+                  (e.currentTarget as HTMLDivElement).style.borderColor = "rgba(255,255,255,0.12)";
+                }}
+              >
+                <img
+                  src={tech.icon}
+                  alt={tech.name}
+                  loading="lazy"
+                  style={{ width: 30, height: 30, objectFit: "contain" }}
+                />
+                <span
+                  style={{
+                    fontSize: 9,
+                    color: "rgba(255,255,255,0.5)",
+                    fontFamily: "monospace",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.1em",
+                    textAlign: "center",
+                    lineHeight: 1.2,
+                  }}
+                >
+                  {tech.name}
+                </span>
+              </div>
             </div>
           ))}
         </div>
 
-        <div role="group" aria-label="Skill globe controls" className="flex flex-wrap items-center justify-center gap-2">
-          <button type="button" aria-label="Rotate skill globe left" onClick={() => rotate(-1)} className="w-11 h-11 rounded-full border border-white/20 bg-white/5 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-            <span aria-hidden="true" className="text-lg">&#8592;</span>
-          </button>
-          <button type="button" onClick={() => setPlaying((value) => !value)} className="min-h-11 rounded-full border border-white/20 bg-white/5 px-4 text-xs hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-            {playing ? "Pause rotation" : "Play rotation"}
-          </button>
-          <button type="button" aria-label="Rotate skill globe right" onClick={() => rotate(1)} className="w-11 h-11 rounded-full border border-white/20 bg-white/5 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-            <span aria-hidden="true" className="text-lg">&#8594;</span>
-          </button>
-        </div>
-        <p className="text-center font-mono text-[10px] text-white/60 mt-3">Drag the globe or use the controls to rotate.</p>
+        {/* Fade edge overlay */}
+        <div
+          className="absolute inset-0 pointer-events-none rounded-full"
+          style={{ boxShadow: "inset 0 0 80px 40px rgba(0,0,0,0.7)" }}
+        />
       </div>
-
-      <ul aria-label="Technologies" className="flex flex-wrap items-center justify-center gap-2 max-w-[720px] mx-auto">
-        {techStack.map((tech) => (
-          <li key={tech.name} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/80">
-            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: tech.color }} />
-            {tech.name}
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }
+// ─────────────────────────────────────────────────────────────────────────────
 
 type TabId = "projects" | "certificates" | "tech";
 
