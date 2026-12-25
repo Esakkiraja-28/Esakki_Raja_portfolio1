@@ -9,14 +9,16 @@ import WelcomeScreen from "@/components/WelcomeScreen";
 import FrontendDeveloperSection from "@/components/FrontendDeveloperSection";
 import Showcase from "./components/Showcase";
 import ContactSection from "@/components/ContactSection";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, useLocation } from "react-router-dom";
 import About from "./pages/About";
+import ProjectCaseStudy from "./pages/ProjectCaseStudy";
 
 
 const logos = ["ESAKKI RAJA", "JAVA", "REACT", "MERN STACK"];
 
 export default function App() {
-  const [showWelcome, setShowWelcome] = useState(true);
+  const location = useLocation();
+  const [showWelcome, setShowWelcome] = useState(() => location.pathname === "/" && !location.hash);
   const [time, setTime] = useState("");
   const [mobileMenu, setMobileMenu] = useState(false);
 
@@ -36,7 +38,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (showWelcome || mobileMenu) {
+    if (location.pathname === "/" && (showWelcome || mobileMenu)) {
       document.body.style.overflow = "hidden";
     } else {
       document.body.style.overflow = "auto";
@@ -45,7 +47,18 @@ export default function App() {
     return () => {
       document.body.style.overflow = "auto";
     };
-  }, [showWelcome, mobileMenu]);
+  }, [showWelcome, mobileMenu, location.pathname]);
+
+  useEffect(() => {
+    if (location.pathname === "/" && location.hash === "#showcase") {
+      setShowWelcome(false);
+      setMobileMenu(false);
+      const frame = requestAnimationFrame(() => {
+        document.getElementById("showcase")?.scrollIntoView({ block: "start" });
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [location.pathname, location.hash]);
 
   useEffect(() => {
     const updateTime = () => {
@@ -313,7 +326,7 @@ animate-[shine_4s_linear_infinite]">
           <section id="about">
             <FrontendDeveloperSection />
           </section>
-          <section id="showcase">
+          <section id="showcase" className="scroll-mt-24">
             <Showcase />
           </section>
           <section id="contact">
@@ -324,6 +337,8 @@ animate-[shine_4s_linear_infinite]">
     />
 
       <Route path="/about" element={<About />} />
+      <Route path="/projects/smart-lab-attendance-system" element={<ProjectCaseStudy id="smart-lab-attendance-system" />} />
+      <Route path="/projects/event-registration-system" element={<ProjectCaseStudy id="event-registration-system" />} />
     </Routes>
 
   );

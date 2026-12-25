@@ -1,4 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from "react";
+import { Link } from "react-router-dom";
+import { ArrowUpRight, BookOpen } from "lucide-react";
 
 const techStack = [
   { name: "Java", icon: "https://cdn.simpleicons.org/openjdk/E76F00", color: "#E76F00" },
@@ -18,22 +20,34 @@ const techStack = [
   { name: "Netlify", icon: "https://cdn.simpleicons.org/netlify/00C7B7", color: "#00C7B7" },
 ];
 
-const projects = [
+type Project = {
+  title: string;
+  tech: string;
+  thumbnail: string;
+  website: string;
+  caseStudy?: string;
+};
+
+const projects: Project[] = [
   {
-    tech: "Java + Spring/Servlet + MySQL",
+    title: "Event Registration Management System",
+    tech: "Java Servlets + JSP + JDBC + MySQL",
     thumbnail: "/assets/project-event.png",
-    github: "https://eventregistrationsystem-h7sl.onrender.com/",
+    website: "https://eventregistrationsystem-h7sl.onrender.com/",
+    caseStudy: "/projects/event-registration-system",
   },
   {
+    title: "Digital Portfolio",
     tech: "React + Three.js + Tailwind",
     thumbnail: "/assets/project-portfolio.png",
-    github: "https://rajaportfolio1.vercel.app/",
+    website: "https://rajaportfolio1.vercel.app/",
   },
   {
     title: "Smart Lab Attendance System",
-    tech: "Python + OpenCV + YuNet + SFace",
+    tech: "React + Spring Boot + Python + OpenCV",
     thumbnail: "/assets/project-slas.svg",
-    demo: "https://smart-lab-attendance-system.vercel.app/",
+    website: "https://smart-lab-attendance-system.vercel.app/",
+    caseStudy: "/projects/smart-lab-attendance-system",
   },
 ];
 
@@ -92,39 +106,48 @@ const Spinner = () => (
   </svg>
 );
 
-function ProjectCard({ item }: { item: typeof projects[0] }) {
+function ProjectCard({ item }: { item: Project }) {
   return (
     <div
-      className="group relative rounded-2xl border border-white/15 overflow-hidden bg-white/[0.06] 
+      className="group relative h-full flex flex-col rounded-2xl border border-white/15 overflow-hidden bg-white/[0.06]
       hover:border-white/25 transition-all duration-500 
       hover:-translate-y-2 hover:shadow-2xl hover:shadow-white/10 backdrop-blur-md"
       style={{ backdropFilter: "blur(20px)" }}
     >
-      <div className="relative h-48 overflow-hidden bg-white/5">
+      <div className="relative h-48 shrink-0 overflow-hidden bg-white/5">
         <img
           src={item.thumbnail}
-          alt={item.title ?? item.tech}
+          alt={item.title + " cover artwork"}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
         <div className="absolute inset-0 bg-white/0 group-hover:bg-white/5 transition-colors duration-300" />
       </div>
-      <div className="p-5 flex items-center justify-between">
-        <span className="text-[10px] uppercase tracking-[0.25em] text-white/40 font-mono">
-          {item.tech}
-        </span>
-        <a
-          href={item.demo ?? item.github}
-          aria-label={item.title ? `Open ${item.title} live demo` : undefined}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center justify-center w-8 h-8 rounded-full 
-          bg-white/5 border border-white/15 text-white/60 
-          hover:bg-white/10 hover:text-white hover:border-white/30 
-          transition-all duration-200 active:scale-95"
-        >
-          <GithubIcon />
-        </a>
+      <div className="p-5 flex flex-1 flex-col justify-between gap-4">
+        <div className="min-h-10">
+          <h3 className="text-white font-semibold text-sm leading-snug">{item.title}</h3>
+          <p className="mt-1 text-[10px] uppercase tracking-wide text-white/60 font-mono">{item.tech}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {item.caseStudy && (
+            <Link
+              to={item.caseStudy}
+              aria-label={"Read " + item.title + " case study"}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 text-xs font-medium text-white hover:bg-white/20 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              <BookOpen size={15} aria-hidden="true" /> Case study
+            </Link>
+          )}
+          <a
+            href={item.website}
+            aria-label={"Open " + item.title + " website"}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 text-xs text-white/75 hover:bg-white/10 hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            Website <ArrowUpRight size={15} aria-hidden="true" />
+          </a>
+        </div>
       </div>
     </div>
   );
