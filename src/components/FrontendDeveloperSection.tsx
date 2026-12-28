@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, lazy, Suspense } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, useInView, AnimatePresence } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 
-const BandCard = lazy(() => import("./BandCard"));
+import HangingCard from "./HangingCard";
 
 export default function FrontendDeveloperSection() {
   const ref = useRef<HTMLElement>(null);
@@ -57,7 +57,7 @@ export default function FrontendDeveloperSection() {
         duration: 1.8,
         ease: [0.16, 1, 0.3, 1],
       }}
-      className="relative w-full min-h-screen bg-black text-white overflow-hidden flex items-start px-6 md:px-20 pt-16 md:pt-28 select-none"
+      className="relative w-full min-h-screen bg-black text-white overflow-hidden flex flex-col md:flex-row items-start px-6 md:px-20 pt-16 md:pt-28 select-none"
     >
       {/* TEXT */}
       <div className="relative z-10 max-w-2xl">
@@ -167,6 +167,8 @@ export default function FrontendDeveloperSection() {
             animate={inView ? { opacity: 1, y: 0 } : {}}
             transition={{ duration: 0.8, delay: 0.9 }}
             onClick={() => setShowCard((s) => !s)}
+            aria-expanded={showCard}
+            aria-controls="portfolio-hanging-card"
             className="inline-flex items-center gap-2 border border-accent text-accent px-6 py-3 text-xs tracking-[0.25em] uppercase font-semibold hover:bg-accent hover:text-black transition-all duration-200 rounded-full relative z-20"
           >
             {showCard ? "Hide Card" : "Show Card"}
@@ -193,11 +195,10 @@ export default function FrontendDeveloperSection() {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: "-100%", opacity: 0 }}
             transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute inset-0 z-[5] pointer-events-none"
+            id="portfolio-hanging-card"
+            className="relative z-[5] mt-6 h-[470px] w-full shrink-0 pointer-events-none md:absolute md:inset-0 md:mt-0 md:h-auto"
           >
-            <Suspense fallback={null}>
-              <BandCard />
-            </Suspense>
+            <HangingCard />
           </motion.div>
         )}
       </AnimatePresence>

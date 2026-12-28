@@ -1,13 +1,11 @@
 "use client";
 
 import * as THREE from "three";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   Canvas,
-  extend,
   useFrame,
-  useThree,
 } from "@react-three/fiber";
 
 import {
@@ -26,24 +24,27 @@ import {
   useSphericalJoint,
 } from "@react-three/rapier";
 
-import {
-  MeshLineGeometry,
-  MeshLineMaterial,
-} from "meshline";
-
-extend({
-  MeshLineGeometry,
-  MeshLineMaterial,
-});
-
 const GLTF_PATH = "/assets/cards.glb";
 const TEXTURE_PATH = "/assets/new.jpeg";
 
 useGLTF.preload(GLTF_PATH);
 useTexture.preload(TEXTURE_PATH);
 
-export default function BandCard() {
-  const [isMobile, setIsMobile] = useState(false);
+export default function BandCard({ onReady, onFailure }: { onReady: () => void; onFailure: () => void }) {
+  const canvasElement = useRef<HTMLCanvasElement | null>(null);
+  const canvasFailure = useCallback(() => {
+    // Context creation is asynchronous inside R3F; the outer card can recover
+    // independently even when the browser reports an unavailable/lost context.
+    queueMicrotask(onFailure);
+  }, [onFailure]);
+  const attachCanvas = useCallback((canvas: HTMLCanvasElement | null) => {
+    canvasElement.current?.removeEventListener("webglcontextcreationerror", canvasFailure);
+    canvasElement.current?.removeEventListener("webglcontextlost", canvasFailure);
+    canvasElement.current = canvas;
+    canvas?.addEventListener("webglcontextcreationerror", canvasFailure);
+    canvas?.addEventListener("webglcontextlost", canvasFailure);
+  }, [canvasFailure]);
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
 
   useEffect(() => {
     const checkMobile = () => {
@@ -69,6 +70,7 @@ export default function BandCard() {
     >
       <Suspense fallback={null}>
         <Canvas
+          ref={attachCanvas}
           gl={{
             alpha: true,
             antialias: true,
@@ -76,9 +78,9 @@ export default function BandCard() {
           dpr={[1, 2]}
           camera={{
             position: isMobile
-              ? [0, 0, 15]
+              ? [0, 0, 10]
               : [0, 0, 13],
-            fov: isMobile ? 32 : 25,
+            fov: 25,
           }}
           style={{
             background: "transparent",
@@ -95,7 +97,7 @@ export default function BandCard() {
             gravity={[0, -25, 0]}
             timeStep={1 / 60}
           >
-            <Band isMobile={isMobile} />
+            <Band isMobile={isMobile} onReady={onReady} />
           </Physics>
 
           <Environment blur={0.75}>
@@ -141,16 +143,59 @@ export default function BandCard() {
   );
 }
 
+const STRAP_SEGMENTS = 32;
+
+function createStrapGeometry() {
+  const geometry = new THREE.BufferGeometry();
+  const positions = new THREE.BufferAttribute(new Float32Array((STRAP_SEGMENTS + 1) * 6), 3);
+  positions.setUsage(THREE.DynamicDrawUsage);
+  const uv = new Float32Array((STRAP_SEGMENTS + 1) * 4);
+  const indices: number[] = [];
+  for (let i = 0; i <= STRAP_SEGMENTS; i++) {
+    const u = 4 * (1 - i / STRAP_SEGMENTS);
+    uv.set([u, 0, u, 1], i * 4);
+    if (i < STRAP_SEGMENTS) {
+      const a = i * 2;
+      indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+  }
+  geometry.setAttribute("position", positions);
+  geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  geometry.setIndex(indices);
+  return geometry;
+}
+
+function updateStrapGeometry(geometry: THREE.BufferGeometry, points: THREE.Vector3[], width: number) {
+  const positions = geometry.getAttribute("position");
+  for (let i = 0; i < points.length; i++) {
+    const point = points[i];
+    const previous = points[Math.max(0, i - 1)];
+    const next = points[Math.min(points.length - 1, i + 1)];
+    const dx = next.x - previous.x;
+    const dy = next.y - previous.y;
+    const length = Math.hypot(dx, dy);
+    const x = length > 0.0001 ? -dy / length * width / 2 : width / 2;
+    const y = length > 0.0001 ? dx / length * width / 2 : 0;
+    positions.setXYZ(i * 2, point.x + x, point.y + y, point.z);
+    positions.setXYZ(i * 2 + 1, point.x - x, point.y - y, point.z);
+  }
+  positions.needsUpdate = true;
+}
+
 function Band({
   isMobile,
+  onReady,
   maxSpeed = 50,
   minSpeed = 10,
 }: {
   isMobile: boolean;
+  onReady: () => void;
   maxSpeed?: number;
   minSpeed?: number;
 }) {
-  const band = useRef<any>(null);
+  const strap = useMemo(createStrapGeometry, []);
+  const strapEdge = useMemo(createStrapGeometry, []);
+  useEffect(() => () => { strap.dispose(); strapEdge.dispose(); }, [strap, strapEdge]);
 
   const fixed = useRef<any>(null);
   const j1 = useRef<any>(null);
@@ -181,10 +226,7 @@ function Band({
 
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
-
-  const { width, height } = useThree(
-    (state) => state.size
-  );
+  texture.colorSpace = THREE.SRGBColorSpace;
 
   const [curve] = useState(
     () =>
@@ -196,8 +238,8 @@ function Band({
       ])
   );
 
-  const [dragged, drag] =
-    useState<any>(null);
+  const [dragged, drag] = useState<THREE.Vector3 | null>(null);
+  const sceneReady = useRef(false);
 
   const [hovered, hover] =
     useState(false);
@@ -329,10 +371,10 @@ function Band({
 
         ref.current.lerped.lerp(
           ref.current.translation(),
-          delta *
+          Math.min(1, Math.max(0, delta *
           (minSpeed +
             d *
-            (maxSpeed - minSpeed))
+            (maxSpeed - minSpeed))))
         );
       });
 
@@ -352,10 +394,13 @@ function Band({
         fixed.current.translation()
       );
 
-      if (band.current?.geometry) {
-        band.current.geometry.setPoints(
-          curve.getPoints(32)
-        );
+      const points = curve.getPoints(STRAP_SEGMENTS);
+      const width = isMobile ? 0.18 : 0.20;
+      updateStrapGeometry(strapEdge, points, width + 0.025);
+      updateStrapGeometry(strap, points, width);
+      if (!sceneReady.current) {
+        sceneReady.current = true;
+        onReady();
       }
 
       ang.copy(card.current.angvel());
@@ -377,7 +422,7 @@ function Band({
       <group
         position={
           isMobile
-            ? [1.2, 3, 0]
+            ? [0, 4, 0]
             : [3, 4, 0]
         }
       >
@@ -429,7 +474,7 @@ function Band({
             scale={
               isMobile ? 1.7 : 2.25
             }
-            position={[0, -1.2, -0.05]}
+            position={isMobile ? [0, -0.64, -0.05] : [0, -1.2, -0.05]}
             onPointerOver={() =>
               canDrag && hover(true)
             }
@@ -441,12 +486,13 @@ function Band({
 
               e.stopPropagation();
 
-              e.target.releasePointerCapture(
-                e.pointerId
-              );
-
-              drag(false);
+              if (e.target.hasPointerCapture?.(e.pointerId)) {
+                e.target.releasePointerCapture(e.pointerId);
+              }
+              drag(null);
             }}
+            onPointerCancel={() => drag(null)}
+            onLostPointerCapture={() => drag(null)}
             onPointerDown={(e: any) => {
               if (!canDrag) return;
 
@@ -472,7 +518,7 @@ function Band({
                 }
               >
                 <meshPhysicalMaterial
-                  {...materials.base}
+                  map={materials.base?.map}
                   roughness={0.35}
                   metalness={0.1}
                   clearcoat={1}
@@ -502,22 +548,13 @@ function Band({
         </RigidBody>
       </group>
 
-      <mesh ref={band}>
-        {/* @ts-expect-error meshline */}
-        <meshLineGeometry />
-
-        {/* @ts-expect-error meshline */}
-        <meshLineMaterial
-          transparent
-          opacity={0.9}
-          color="white"
-          depthTest={false}
-          resolution={[width, height]}
-          useMap
-          map={texture}
-          repeat={[-4, 1]}
-          lineWidth={1}
-        />
+      {/* Use an ordinary dynamic Three.js ribbon. Unlike the previous line
+          shader, this clearly shows the actual branded rope on dark backgrounds. */}
+      <mesh geometry={strapEdge} frustumCulled={false} renderOrder={1}>
+        <meshBasicMaterial color="#88898d" side={THREE.DoubleSide} depthTest={false} depthWrite={false} />
+      </mesh>
+      <mesh geometry={strap} frustumCulled={false} renderOrder={2}>
+        <meshBasicMaterial map={texture} side={THREE.DoubleSide} depthTest={false} depthWrite={false} />
       </mesh>
     </>
   );
