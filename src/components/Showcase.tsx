@@ -357,7 +357,63 @@ function CertLightbox({
 }
 
 // ─── 3D Dome Sphere Tech Stack ────────────────────────────────────────────────
+const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
+
 function TechGrid() {
+  const [reduceMotion, setReduceMotion] = useState(
+    () => typeof window.matchMedia === "function" && window.matchMedia(reducedMotionQuery).matches
+  );
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const preference = window.matchMedia(reducedMotionQuery);
+    const syncPreference = () => setReduceMotion(preference.matches);
+    preference.addEventListener("change", syncPreference);
+    syncPreference();
+    return () => preference.removeEventListener("change", syncPreference);
+  }, []);
+
+  // Unmounting the animated dome cancels its frame loop and drag listeners.
+  // The static list never starts the dome animation.
+  return reduceMotion ? <StaticTechGrid /> : <AnimatedTechGrid />;
+}
+
+function TechGridHeader() {
+  return (
+    <div className="flex items-center justify-center gap-3 text-white/40">
+      <div className="h-px w-10 bg-gradient-to-r from-transparent to-white/30" />
+      <span className="text-[10px] uppercase tracking-[0.4em] font-mono">
+        {techStack.length} technologies · daily stack
+      </span>
+      <div className="h-px w-10 bg-gradient-to-l from-transparent to-white/30" />
+    </div>
+  );
+}
+
+function StaticTechGrid() {
+  return (
+    <div className="space-y-4">
+      <TechGridHeader />
+      <ul
+        aria-label="Technologies"
+        className="mx-auto grid max-w-xl grid-cols-3 gap-3 sm:grid-cols-5 sm:gap-4"
+      >
+        {techStack.map((tech) => (
+          <li
+            key={tech.name}
+            className="flex min-w-0 flex-col items-center justify-center gap-2 rounded-[18px] border border-white/15 bg-black/60 px-1 py-4 text-center"
+            style={{ boxShadow: `0 0 20px -8px ${tech.color}55` }}
+          >
+            <img src={tech.icon} alt="" loading="lazy" width={30} height={30} className="object-contain" />
+            <span className="break-words text-xs font-mono text-white/80">{tech.name}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function AnimatedTechGrid() {
   const containerRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
   const rotX = useRef(0.3);
@@ -369,7 +425,7 @@ function TechGrid() {
   const lastMY = useRef(0);
   const dragVX = useRef(0);
   const dragVY = useRef(0);
-  const rafId = useRef<number>();
+  const rafId = useRef<number | undefined>(undefined);
   const itemEls = useRef<HTMLDivElement[]>([]);
 
   const RADIUS = 160;
@@ -432,7 +488,7 @@ function TechGrid() {
     }
 
     rafId.current = requestAnimationFrame(render);
-    return () => { if (rafId.current) cancelAnimationFrame(rafId.current); };
+    return () => { if (rafId.current !== undefined) cancelAnimationFrame(rafId.current); };
   }, []);
 
   // Mouse events
@@ -498,14 +554,7 @@ function TechGrid() {
 
   return (
     <div className="space-y-4">
-      {/* Decorative header */}
-      <div className="flex items-center justify-center gap-3 text-white/40">
-        <div className="h-px w-10 bg-gradient-to-r from-transparent to-white/30" />
-        <span className="text-[10px] uppercase tracking-[0.4em] font-mono">
-          {techStack.length} technologies · daily stack
-        </span>
-        <div className="h-px w-10 bg-gradient-to-l from-transparent to-white/30" />
-      </div>
+      <TechGridHeader />
 
       {/* Dome sphere */}
       <div
@@ -704,7 +753,7 @@ export default function ShowcaseSection() {
         {/* Content area with swipe */}
         <div
           key={animKey}
-          className="w-full opacity-0 animate-[contentIn_0.5s_cubic-bezier(0.22,1,0.36,1)_forwards]"
+          className={`w-full opacity-0 animate-[contentIn_0.5s_cubic-bezier(0.22,1,0.36,1)_forwards] ${active === "tech" ? "motion-reduce:animate-none motion-reduce:opacity-100" : ""}`}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >
