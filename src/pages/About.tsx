@@ -1,320 +1,166 @@
-import { motion } from "framer-motion";
-import { ArrowLeft, Download } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
+import { ArrowLeft, ArrowUpRight, BookOpen, BriefcaseBusiness, Code2, Download, GraduationCap, MapPin, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
+
+const strengths = [
+  { label: "Frontend", technologies: ["React", "JavaScript", "HTML", "CSS", "Tailwind", "Three.js"] },
+  { label: "Backend & DB", technologies: ["Java", "Spring Boot", "JDBC", "Servlets", "MySQL"] },
+  { label: "Applied AI", technologies: ["Python", "OpenCV", "Machine Learning"] },
+];
+
+const panelClass = "min-w-0 rounded-2xl border border-white/10 bg-[#111216]/90 shadow-[0_14px_45px_rgba(0,0,0,0.3)]";
+const labelClass = "text-[11px] font-mono uppercase tracking-[0.18em] text-[#e4a283]";
+const focusClass = "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white";
 
 export default function About() {
   const navigate = useNavigate();
-  const text = "About Myself";
-
-  const [displayedText, setDisplayedText] = useState("");
-
-
-  // TYPING EFFECT
-  useEffect(() => {
-    let index = 0;
-    let interval;
-
-    const startTyping = () => {
-      setDisplayedText("");
-      interval = setInterval(() => {
-        index++;
-        setDisplayedText(text.slice(0, index));
-
-        if (index === text.length) {
-          clearInterval(interval);
-          setTimeout(() => {
-            index = 0;
-            startTyping();
-          }, 5000);
-        }
-      }, 120);
-    };
-
-    startTyping();
-    return () => clearInterval(interval);
-  }, []);
+  const reduceMotion = useReducedMotion();
+  const initial = reduceMotion ? false : { opacity: 0, y: 14 };
 
   return (
-    <div className="relative min-h-screen bg-black overflow-hidden text-white px-4 sm:px-6 py-10">
-      {/* ANIMATED BACKGROUND EFFECTS */}
-      <div className="fixed inset-0 pointer-events-none">
-        <div className="absolute top-20 left-10 w-72 h-72 bg-white/5 rounded-full blur-3xl opacity-20" />
-        <div className="absolute bottom-20 right-10 w-72 h-72 bg-white/5 rounded-full blur-3xl opacity-20" />
+    <main className="relative min-h-screen overflow-x-hidden bg-[#08090b] text-white">
+      {/* Subtle ambient depth, matching the portfolio's dark glass aesthetic. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute top-0 left-1/2 h-[420px] w-[900px] -translate-x-1/2 rounded-full bg-white/[0.045] blur-[132px]" />
+        <div className="absolute top-1/3 right-0 h-80 w-80 rounded-full bg-[#a5634422] blur-[145px]" />
+        <div className="absolute inset-0 opacity-[0.035]" style={{ backgroundImage: "linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)", backgroundSize: "48px 48px" }} />
       </div>
 
-      {/* BACK BUTTON */}
-      <motion.button
-        initial={{ opacity: 0, x: -20 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.5 }}
-        onClick={() => navigate(-1)}
-        className="
-          fixed
-          top-5
-          left-5
-          z-50
-          flex
-          items-center
-          gap-2
-          px-4
-          py-2
-          rounded-full
-          border
-          border-white/15
-          bg-white/8
-          backdrop-blur-xl
-          hover:bg-white/15
-          hover:border-white/30
-          transition-all
-          duration-300
-          shadow-lg
-        "
-      >
-        <ArrowLeft size={18} />
-        <span className="hidden sm:inline">Back</span>
-      </motion.button>
-
-      {/* MAIN CONTENT */}
-      <div className="relative z-20 flex flex-col items-center justify-center min-h-screen gap-8">
-
-        {/* IMAGE SECTION */}
-        <motion.div
-          initial={{ opacity: 0, y: -40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{
-            duration: 1,
-            ease: [0.22, 1, 0.36, 1],
-          }}
-          className="flex flex-col items-center"
-        >
-          <img
-            src="/assets/esakki-photo.png"
-            alt="Esakki Raja"
-            className="
-              w-[200px]
-              sm:w-[280px]
-              md:w-[320px]
-              rounded-2xl
-              border
-              border-white/15
-              object-cover
-              shadow-[0_20px_60px_rgba(0,0,0,0.6)]
-              hover:border-white/25
-              transition-all
-              duration-300
-            "
-          />
-
-          {/* DIVIDER LINE */}
-          <div
-            className="
-              mt-6
-              h-[1px]
-              bg-gradient-to-r
-              from-transparent
-              via-white/20
-              to-transparent
-              w-[90vw]
-              sm:w-[400px]
-              md:w-[500px]
-            "
-          />
-        </motion.div>
-
-        {/* GLASS BOX CONTAINER */}
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{
-            duration: 1,
-            delay: 0.2,
-            ease: [0.22, 1, 0.36, 1],
-          }}
-          className="
-            relative
-            w-full
-            max-w-4xl
-            h-[500px]
-            sm:h-[550px]
-            md:h-[600px]
-            rounded-3xl
-            border
-            border-white/10
-            bg-white/5
-            backdrop-blur-3xl
-            overflow-hidden
-            shadow-[0_20px_70px_rgba(0,0,0,0.5)]
-            group
-          "
-        >
-          {/* GLASS LIGHT EFFECT */}
-          <div className="absolute inset-0 bg-gradient-to-br from-white/8 via-transparent to-transparent pointer-events-none" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent pointer-events-none" />
-
-          {/* HEADER SECTION */}
-          <div
-            className="
-              relative
-              z-20
-              flex
-              items-center
-              justify-center
-              px-6
-              py-6
-              sm:py-8
-              border-b
-              border-white/10
-              bg-black/30
-              backdrop-blur-2xl
-            "
+      <div className="relative z-10 mx-auto max-w-[1180px] px-4 pt-5 pb-12 sm:px-8 sm:pt-8 lg:px-12">
+        <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-5">
+          <button
+            type="button"
+            onClick={() => window.history.state?.idx > 0 ? navigate(-1) : navigate("/")}
+            className={`inline-flex min-h-10 items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-4 text-sm font-medium text-white/85 transition-colors hover:bg-white/10 ${focusClass}`}
           >
-            <h1
-              className="
-                text-3xl
-                sm:text-4xl
-                md:text-5xl
-                font-extrabold
-                tracking-tight
-              "
-            >
-              {displayedText}
-              <span className="animate-pulse ml-2">|</span>
-            </h1>
+            <ArrowLeft size={17} aria-hidden="true" /> Back
+          </button>
+          <span className="whitespace-nowrap text-[10px] font-mono tracking-[0.18em] text-white/45 sm:text-xs">ESAKKI RAJA / PORTFOLIO</span>
+        </div>
+
+        <motion.header initial={initial} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.45 }}
+          className="mb-6 mt-7 flex flex-col gap-2 sm:mb-8 sm:mt-9 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className={labelClass}>Personal profile</p>
+            <h1 className="mt-2 text-4xl font-black tracking-tight sm:text-5xl lg:text-[58px] leading-[1.06]">About Myself<span className="text-[#e4a283]">.</span></h1>
           </div>
+          <p className="text-xs text-white/50 sm:mb-1 sm:text-right">Software development · Creative design</p>
+        </motion.header>
 
-          {/* SCROLLABLE CONTENT */}
-          <div
-            className="
-              relative
-              z-10
-              h-[calc(100%-80px)]
-              overflow-y-auto
-              px-6
-              sm:px-10
-              md:px-12
-              py-8
-              scrollbar-thin
-              scrollbar-track-transparent
-              scrollbar-thumb-white/10
-              hover:scrollbar-thumb-white/20
-            "
-          >
-            <div
-              className="
-                text-white/70
-                text-sm
-                sm:text-base
-                leading-8
-                tracking-wide
-                space-y-6
-              "
-            >
-              <p>
-                I'm Esakki Raja, currently in my third year of B.Sc.
-                Information Technology at Pope's College, Sawyerpuram,
-                Thoothukudi (affiliated to Manonmaniam Sundaranar University).
-                What started as curiosity about how websites and applications
-                work has grown into a genuine passion for building software.
-              </p>
-
-              <p>
-                Over the course of my degree, I've pushed myself well beyond
-                the classroom syllabus — completing an Advanced Diploma in
-                Python Programming, multiple full stack and MERN stack
-                internships, a UI/UX design internship, and hands-on training
-                in Java-based full stack development.
-              </p>
-
-              <p>
-                I enjoy working across the stack — from designing clean,
-                responsive interfaces with React, HTML, CSS, Tailwind and
-                Three.js, to building solid backend logic with Java, JDBC and
-                Servlets, backed by MySQL. I like understanding how every
-                layer of an application connects.
-              </p>
-
-              <p>
-                I'm also genuinely curious about AI tools and how they can
-                speed up and improve the way we build software, and I enjoy
-                bringing a creative, design-conscious eye to every interface
-                I build.
-              </p>
-
-              <p>
-                My goal is to keep growing as a full stack developer —
-                writing clean code, designing thoughtful user experiences,
-                and continuously picking up new technologies along the way.
-              </p>
-
-              <p>
-                I'm always open to internships, freelance work, and
-                collaborations where I can learn, contribute, and build
-                something meaningful.
-              </p>
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,290px)_minmax(0,1fr)] lg:gap-6">
+          {/* Profile and primary recruiter action */}
+          <motion.aside initial={initial} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.5 }}
+            className={`${panelClass} overflow-hidden`} aria-label="Profile">
+            <div className="relative overflow-hidden bg-black/65">
+              <img
+                src="/assets/esakki-photo.png"
+                alt="Esakki Raja"
+                width={1028}
+                height={1506}
+                className="mx-auto block h-auto w-full max-w-[250px] object-contain sm:max-w-[270px] lg:max-w-none"
+              />
+              <div aria-hidden="true" className="pointer-events-none absolute inset-0 shadow-[inset_0_-32px_38px_-30px_rgba(0,0,0,0.8)]" />
             </div>
-          </div>
-        </motion.div>
+            <div className="border-t border-white/10 p-5">
+              <p className="text-lg font-bold leading-tight sm:text-xl">Esakki Raja I</p>
+              <p className="mt-1 text-sm font-medium text-[#e4a283]">Full Stack Developer</p>
+              <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-white/65">
+                <MapPin size={14} className="mt-0.5 shrink-0 text-white/55" aria-hidden="true" />
+                Thoothukudi, Tamil Nadu
+              </p>
+              <a
+                href="/assets/Esakki_Raja_Resume.pdf"
+                download="Esakki_Raja_Resume.pdf"
+                aria-label="Download Resume (PDF)"
+                className={`mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-white px-3 py-3 text-sm font-semibold text-[#101014] transition-colors hover:bg-[#e4a283] ${focusClass}`}
+              >
+                <Download size={17} aria-hidden="true" /> Download Resume
+              </a>
+            </div>
+          </motion.aside>
 
-        {/* DOWNLOAD BUTTON */}
-        <motion.a
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{
-            duration: 1,
-            delay: 0.4,
-          }}
-          href="/assets/Esakki_Raja_Resume.pdf"
-          download="Esakki_Raja_Resume.pdf"
-          aria-label="Download Resume (PDF)"
-          className="
-            group
-            relative
-            overflow-hidden
-            flex
-            items-center
-            justify-center
-            gap-3
-            px-8
-            sm:px-10
-            py-3
-            sm:py-4
-            rounded-2xl
-            border
-            border-white/15
-            bg-white/8
-            backdrop-blur-xl
-            hover:bg-white/15
-            hover:border-white/30
-            focus-visible:outline-2
-            focus-visible:outline-offset-2
-            focus-visible:outline-white
-            transition-all
-            duration-300
-            shadow-[0_10px_40px_rgba(0,0,0,0.4)]
-            hover:shadow-[0_15px_50px_rgba(255,255,255,0.08)]
-          "
-        >
-          {/* BUTTON GLOW EFFECT */}
-          <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/10 to-white/0 opacity-0 group-hover:opacity-100 transition-all duration-500" />
+          {/* Compact sections; no nested scrolling or lengthy paragraphs. */}
+          <motion.div initial={initial} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.55, delay: reduceMotion ? 0 : 0.06 }}
+            className="grid min-w-0 gap-4">
+            <section aria-labelledby="intro-title" className={`${panelClass} relative overflow-hidden p-5 sm:p-6`}>
+              <div aria-hidden="true" className="absolute right-0 top-0 h-48 w-48 rounded-full bg-[#e4a283]/[0.07] blur-3xl" />
+              <p className={labelClass}>A little about me</p>
+              <h2 id="intro-title" className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">I build across the full stack.</h2>
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/70 sm:leading-6">
+                I'm a final-year B.Sc. Information Technology student who enjoys building useful software,
+                from responsive interfaces to Java-backed applications and applied AI.
+              </p>
+            </section>
 
-          {/* BUTTON CONTENT */}
-          <div className="relative z-10 flex items-center gap-3">
-            <Download
-              size={20}
-              className="
-                group-hover:scale-110
-                group-hover:-translate-y-1
-                transition-all
-                duration-300
-              "
-            />
-            <span className="font-semibold tracking-wide">
-              Download Resume
-            </span>
-          </div>
-        </motion.a>
+            <div className="grid min-w-0 gap-4 md:grid-cols-2">
+              <section aria-labelledby="education-title" className={`${panelClass} p-5`}>
+                <div className="flex items-center gap-2.5">
+                  <span className="rounded-lg border border-white/10 bg-white/[0.05] p-2 text-[#e4a283]"><GraduationCap size={18} aria-hidden="true" /></span>
+                  <h2 id="education-title" className="text-base font-semibold">Education</h2>
+                </div>
+                <div className="mt-4 border-l border-[#e4a283]/50 pl-3">
+                  <p className="text-sm font-semibold leading-snug">B.Sc. Information Technology</p>
+                  <p className="mt-1 text-xs text-[#e4a283]">2024–2027 · Final year</p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-white/65">Pope's College, Sawyerpuram · Affiliated to Manonmaniam Sundaranar University</p>
+                </div>
+                <div className="mt-4 flex items-start gap-2 border-t border-white/10 pt-3 text-xs leading-relaxed text-white/70">
+                  <BookOpen size={14} className="mt-0.5 shrink-0 text-white/50" aria-hidden="true" />
+                  <span>Advanced Diploma in Python Programming</span>
+                </div>
+              </section>
+              <section aria-labelledby="experience-title" className={`${panelClass} p-5`}>
+                <div className="flex items-center gap-2.5">
+                  <span className="rounded-lg border border-white/10 bg-white/[0.05] p-2 text-[#e4a283]"><BriefcaseBusiness size={18} aria-hidden="true" /></span>
+                  <h2 id="experience-title" className="text-base font-semibold">Experience</h2>
+                </div>
+                <ul className="mt-4 space-y-3 text-xs leading-relaxed text-white/65">
+                  <li className="border-l border-[#e4a283]/50 pl-3">
+                    <p className="font-semibold text-white/90">TechVolt Software · Coimbatore</p>
+                    <p className="mt-0.5">Full Stack Java internship and training · Jun 2026</p>
+                    <p className="mt-0.5">Data Science & Machine Learning internship · Dec 2026</p>
+                  </li>
+                  <li className="border-l border-white/20 pl-3">
+                    <p className="font-semibold text-white/90">Novitech R&amp;D</p>
+                    <p className="mt-0.5">MERN Stack, React and UI/UX internships · 2026</p>
+                  </li>
+                </ul>
+              </section>
+            </div>
+
+            <section aria-labelledby="strengths-title" className={`${panelClass} p-5`}>
+              <div className="flex items-center gap-2.5">
+                <span className="rounded-lg border border-white/10 bg-white/[0.05] p-2 text-[#e4a283]"><Code2 size={18} aria-hidden="true" /></span>
+                <h2 id="strengths-title" className="text-base font-semibold">Technical strengths</h2>
+              </div>
+              <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                {strengths.map(({ label, technologies }) => (
+                  <div key={label} className="min-w-0">
+                    <h3 className="mb-2.5 text-[11px] font-semibold uppercase tracking-wide text-white/60">{label}</h3>
+                    <ul className="flex flex-wrap gap-1.5">
+                      {technologies.map((technology) => (
+                        <li key={technology} className="rounded-md border border-white/10 bg-white/[0.045] px-2 py-1 text-[11px] leading-tight text-white/85">{technology}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section aria-labelledby="goals-title" className="flex flex-col gap-3 rounded-2xl border border-[#e4a283]/20 bg-[#e4a283]/[0.045] p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3">
+                <Sparkles size={18} className="mt-0.5 shrink-0 text-[#e4a283]" aria-hidden="true" />
+                <div>
+                  <h2 id="goals-title" className="text-sm font-semibold">Curious. Creative. Always learning.</h2>
+                  <p className="mt-1 text-xs leading-relaxed text-white/65">Clean code, thoughtful user experience and practical software.</p>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-2 text-xs font-medium text-[#e4a283] sm:max-w-[220px]">
+                <ArrowUpRight size={14} aria-hidden="true" /> Open to internships, freelance &amp; collaborations
+              </span>
+            </section>
+          </motion.div>
+        </div>
       </div>
-    </div>
+    </main>
   );
 }
