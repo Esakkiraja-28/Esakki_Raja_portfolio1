@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Database, Laptop, ScanFace, Server, Users } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Download, Database, Laptop, ScanFace, Server, Users } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 
@@ -15,6 +15,7 @@ type CaseStudy = {
   kicker: string;
   subtitle: string;
   cover: string;
+  pdf: string;
   problem: string;
   solution: string;
   users: string;
@@ -37,6 +38,7 @@ const caseStudies: Record<ProjectId, CaseStudy> = {
     kicker: "Computer vision / Full stack",
     subtitle: "A timetable-aware lab attendance system that connects a local camera service to a cloud-hosted management dashboard.",
     cover: "/assets/project-slas.svg",
+    pdf: "/assets/SLAS_Case_Study.pdf",
     problem: "Conventional lab attendance takes class time, depends on manual entries, and makes it harder to keep the timetable and attendance records in sync.",
     solution: "I built SLAS to register students, recognise enrolled faces through a lab camera, and submit attendance against the active class. The web dashboard lets authorised staff manage academic data and review reports.",
     users: "College IT department / lab administrators and faculty",
@@ -74,6 +76,7 @@ const caseStudies: Record<ProjectId, CaseStudy> = {
     kicker: "Java web development / Relational database",
     subtitle: "A role-based web application for students to discover events and manage registrations, with an administrative event management workflow.",
     cover: "/assets/project-event.png",
+    pdf: "/assets/Event_Registration_Case_Study.pdf",
     problem: "Managing college events with separate lists and forms can make event details, student bookings and available places difficult to coordinate.",
     solution: "I built a Java web application with separate student and admin workflows, connected to a relational database. Students can browse events, register or cancel, while administrators manage events through their dashboard.",
     users: "Students and event administrators",
@@ -165,11 +168,16 @@ export default function ProjectCaseStudy({ id }: { id: ProjectId }) {
               <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white/75">Built by Esakki Raja</span>
               <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white/75">Full stack project</span>
             </div>
-            {project.website && (
-              <a className={action + " mt-6"} href={project.website} target="_blank" rel="noopener noreferrer">
-                Open project website <ArrowUpRight size={16} aria-hidden="true" />
+            <div className="mt-6 flex flex-wrap gap-3">
+              {project.website && (
+                <a className={action} href={project.website} target="_blank" rel="noopener noreferrer">
+                  Open project website <ArrowUpRight size={16} aria-hidden="true" />
+                </a>
+              )}
+              <a className={action} href={project.pdf} download>
+                <Download size={17} aria-hidden="true" /> Download case study (PDF)
               </a>
-            )}
+            </div>
           </div>
           <figure className="rounded-3xl border border-white/15 overflow-hidden bg-white/5">
             <img src={project.cover} alt={project.title + " cover artwork"} className="w-full h-auto" width="900" height="560" />

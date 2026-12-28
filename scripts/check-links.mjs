@@ -74,6 +74,10 @@ test("Every referenced portfolio asset exists with exact case and non-empty cont
   const pdf = "/assets/Esakki_Raja_Resume.pdf";
   assert.ok(assetReferences.has(pdf), "Résumé must still be linked");
   assert.equal(readFileSync(exactFile(join(root, "public"), pdf)).subarray(0, 5).toString(), "%PDF-");
+  for (const file of ["/assets/SLAS_Case_Study.pdf", "/assets/Event_Registration_Case_Study.pdf"]) {
+    assert.ok(assetReferences.has(file), "Case study download must be linked");
+    assert.equal(readFileSync(exactFile(join(root, "public"), file)).subarray(0, 5).toString(), "%PDF-");
+  }
   console.log(`Checked ${assetReferences.size} asset paths, including ${certificates.length} certificates and the résumé`);
 });
 

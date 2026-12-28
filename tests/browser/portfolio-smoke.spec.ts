@@ -190,3 +190,26 @@ test("GitHub API failure keeps original project cards available", async ({ page 
   await expect(page.getByRole("link", { name: /Open .* GitHub repository/ })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test("Both case study PDFs download correctly on desktop and mobile", async ({ page }) => {
+  const errors = runtimeErrors(page);
+  await mockNetwork(page);
+  for (const [slug, title, filename, width] of [
+    ["smart-lab-attendance-system", "Smart Lab Attendance System", "SLAS_Case_Study.pdf", 1440],
+    ["event-registration-system", "Event Registration Management System", "Event_Registration_Case_Study.pdf", 390],
+  ] as const) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/projects/" + slug);
+    await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    const pdf = page.getByRole("link", { name: "Download case study (PDF)", exact: true });
+    await expect(pdf).toHaveAttribute("href", "/assets/" + filename);
+    const [download] = await Promise.all([page.waitForEvent("download"), pdf.click()]);
+    expect(download.suggestedFilename()).toBe(filename);
+    expect((await readFile(await download.path())).subarray(0, 5).toString()).toBe("%PDF-");
+    await expect(page.getByRole("link", { name: "Back to showcase" })).toBeVisible();
+  }
+  await page.getByRole("link", { name: "Next case study" }).click();
+  await expect(page).toHaveURL(/\/projects\/smart-lab-attendance-system$/);
+  expect(errors).toEqual([]);
+});
