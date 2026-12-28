@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, BookOpen } from "lucide-react";
+import { loadRepositoryProjects, mergeProjects, type Project } from "../lib/githubProjects";
 
 const techStack = [
   { name: "Java", icon: "https://cdn.simpleicons.org/openjdk/E76F00", color: "#E76F00" },
@@ -20,17 +21,10 @@ const techStack = [
   { name: "Netlify", icon: "https://cdn.simpleicons.org/netlify/00C7B7", color: "#00C7B7" },
 ];
 
-type Project = {
-  title: string;
-  tech: string;
-  thumbnail: string;
-  website: string;
-  caseStudy?: string;
-};
-
-const projects: Project[] = [
+const curatedProjects: Project[] = [
   {
     title: "Event Registration Management System",
+    repoName: "EventRegistrationSystem",
     tech: "Java Servlets + JSP + JDBC + MySQL",
     thumbnail: "/assets/project-event.png",
     website: "https://eventregistrationsystem-h7sl.onrender.com/",
@@ -38,12 +32,14 @@ const projects: Project[] = [
   },
   {
     title: "Digital Portfolio",
+    repoName: "Esakki_Raja_portfolio1",
     tech: "React + Three.js + Tailwind",
     thumbnail: "/assets/project-portfolio.png",
     website: "https://rajaportfolio1.vercel.app/",
   },
   {
     title: "Smart Lab Attendance System",
+    repoName: "Smart-Lab-Attendance-System",
     tech: "React + Spring Boot + Python + OpenCV",
     thumbnail: "/assets/project-slas.svg",
     website: "https://smart-lab-attendance-system.vercel.app/",
@@ -125,8 +121,9 @@ function ProjectCard({ item }: { item: Project }) {
       </div>
       <div className="p-5 flex flex-1 flex-col justify-between gap-4">
         <div className="min-h-10">
-          <h3 className="text-white font-semibold text-sm leading-snug">{item.title}</h3>
+          <h3 className={"text-white font-semibold text-sm leading-snug" + (item.repositoryUrl ? " [overflow-wrap:anywhere]" : "")}>{item.title}</h3>
           <p className="mt-1 text-[10px] uppercase tracking-wide text-white/60 font-mono">{item.tech}</p>
+          {item.description && <p className="mt-3 text-xs leading-relaxed text-white/75 [overflow-wrap:anywhere]">{item.description}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {item.caseStudy && (
@@ -138,15 +135,28 @@ function ProjectCard({ item }: { item: Project }) {
               <BookOpen size={15} aria-hidden="true" /> Case study
             </Link>
           )}
-          <a
-            href={item.website}
-            aria-label={"Open " + item.title + " website"}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 text-xs text-white/75 hover:bg-white/10 hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-          >
-            Website <ArrowUpRight size={15} aria-hidden="true" />
-          </a>
+          {item.repositoryUrl && (
+            <a
+              href={item.repositoryUrl}
+              aria-label={"Open " + item.title + " GitHub repository"}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 text-xs text-white/75 hover:bg-white/10 hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              <span aria-hidden="true"><GithubIcon /></span> GitHub
+            </a>
+          )}
+          {item.website && (
+            <a
+              href={item.website}
+              aria-label={"Open " + item.title + " website"}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 text-xs text-white/75 hover:bg-white/10 hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              Website <ArrowUpRight size={15} aria-hidden="true" />
+            </a>
+          )}
         </div>
       </div>
     </div>
@@ -647,6 +657,15 @@ const tabs: { id: TabId; label: string }[] = [
 ];
 
 export default function ShowcaseSection() {
+  const [repositoryProjects, setRepositoryProjects] = useState<Project[]>([]);
+  useEffect(() => {
+    let active = true;
+    void loadRepositoryProjects().then((items) => {
+      if (active) setRepositoryProjects(items);
+    });
+    return () => { active = false; };
+  }, []);
+  const projects = mergeProjects(curatedProjects, repositoryProjects);
   const [active, setActive] = useState<TabId>("projects");
   const [animKey, setAnimKey] = useState(0);
   const [certificateFilter, setCertificateFilter] = useState<CertificateFilter>("all");
@@ -761,9 +780,9 @@ export default function ShowcaseSection() {
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
               {projects.map((item, i) => (
                 <div
-                  key={i}
-                  className="opacity-0"
-                  style={{ animation: `fadeSlideUp 0.5s ease ${i * 0.08}s forwards` }}
+                  key={item.repoName}
+                  className="opacity-0 min-w-0"
+                  style={{ animation: `fadeSlideUp 0.5s ease ${Math.min(i, 6) * 0.08}s forwards` }}
                 >
                   <ProjectCard item={item} />
                 </div>

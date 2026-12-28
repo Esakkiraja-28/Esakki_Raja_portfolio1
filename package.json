@@ -8,7 +8,8 @@
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
-    "test:links": "node --test scripts/check-links.mjs"
+    "test:links": "node --test scripts/check-links.mjs",
+    "test:projects": "node --test scripts/test-github-projects.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",
