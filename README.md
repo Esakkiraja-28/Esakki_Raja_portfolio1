@@ -24,3 +24,23 @@ Test discovery without creating or modifying any real repositories:
 ```sh
 npm run test:projects
 ```
+
+## Browser smoke tests
+
+The isolated Playwright suite tests the built site on loopback without contacting
+production services or real GitHub repositories. It covers the hanging ID card
+(WebGL fallback, failed 3D download and real 3D where supported), About on mobile,
+the PDF resume download, and opted-in/mocked-failure GitHub project cards.
+
+```sh
+npm ci
+npm ci --prefix tests/browser
+npm --prefix tests/browser exec -- playwright install chromium
+npm run build
+npm run test:browser
+```
+
+On Windows, to use an existing Microsoft Edge installation instead of downloading a
+browser, set `$env:PORTFOLIO_BROWSER = "msedge"` before the last command.
+GitHub Actions runs these checks and the existing link/API unit tests on main
+pushes and pull requests; it uses read-only permissions and no secrets.

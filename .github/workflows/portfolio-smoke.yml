@@ -1,0 +1,58 @@
+name: Portfolio browser smoke tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "scripts/**"
+      - "tests/browser/**"
+      - "package*.json"
+      - "vite.config.ts"
+      - "tsconfig.json"
+      - "index.html"
+      - ".github/workflows/portfolio-smoke.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "scripts/**"
+      - "tests/browser/**"
+      - "package*.json"
+      - "vite.config.ts"
+      - "tsconfig.json"
+      - "index.html"
+      - ".github/workflows/portfolio-smoke.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portfolio-smoke-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: "22"
+      - name: Install application and test dependencies
+        run: |
+          npm ci
+          npm ci --prefix tests/browser
+      - name: Install browser
+        run: npm --prefix tests/browser exec -- playwright install --with-deps chromium
+      - name: Build portfolio and run regressions
+        run: |
+          npm run build
+          npm run test:links
+          npm run test:projects
+          npm run test:browser
