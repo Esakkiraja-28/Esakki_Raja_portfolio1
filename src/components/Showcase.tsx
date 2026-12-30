@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, BookOpen } from "lucide-react";
+import { ArrowUpRight, BookOpen, Search, X } from "lucide-react";
 import { loadRepositoryProjects, mergeProjects, type Project } from "../lib/githubProjects";
 
 const techStack = [
@@ -666,6 +666,19 @@ export default function ShowcaseSection() {
     return () => { active = false; };
   }, []);
   const projects = mergeProjects(curatedProjects, repositoryProjects);
+  const [projectQuery, setProjectQuery] = useState("");
+  const projectSearchRef = useRef<HTMLInputElement>(null);
+  const queryTerms = projectQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const visibleProjects = projects.filter((project) => {
+    const acronym = project.title.split(/\s+/).map((word) => word[0]).join("");
+    const searchable = [project.title, project.repoName, project.tech, project.description, acronym]
+      .filter(Boolean).join(" ").toLowerCase();
+    return queryTerms.every((term) => searchable.includes(term));
+  });
+  const clearProjectSearch = () => {
+    setProjectQuery("");
+    projectSearchRef.current?.focus();
+  };
   const [active, setActive] = useState<TabId>("projects");
   const [animKey, setAnimKey] = useState(0);
   const [certificateFilter, setCertificateFilter] = useState<CertificateFilter>("all");
@@ -777,16 +790,56 @@ export default function ShowcaseSection() {
           onTouchEnd={handleTouchEnd}
         >
           {active === "projects" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
-              {projects.map((item, i) => (
-                <div
-                  key={item.repoName}
-                  className="opacity-0 min-w-0"
-                  style={{ animation: `fadeSlideUp 0.5s ease ${Math.min(i, 6) * 0.08}s forwards` }}
-                >
-                  <ProjectCard item={item} />
+            <div>
+              <div className="max-w-xl mx-auto mb-6">
+                <label htmlFor="project-search" className="sr-only">Search projects</label>
+                <div className="flex min-h-12 items-center gap-3 rounded-full border border-white/20 bg-white/[0.07] px-4 shadow-xl shadow-black/30 transition-colors focus-within:border-white/50">
+                  <Search size={18} aria-hidden="true" className="shrink-0 text-white/60" />
+                  <input
+                    ref={projectSearchRef}
+                    id="project-search"
+                    type="text"
+                    inputMode="search"
+                    autoComplete="off"
+                    spellCheck={false}
+                    aria-controls="project-grid"
+                    placeholder="Search by project or technology..."
+                    value={projectQuery}
+                    onChange={(event) => setProjectQuery(event.target.value)}
+                    onKeyDown={(event) => { if (event.key === "Escape") clearProjectSearch(); }}
+                    className="min-w-0 flex-1 bg-transparent py-3 text-sm text-white placeholder:text-white/55 focus:outline-none"
+                  />
+                  {projectQuery && (
+                    <button type="button" aria-label="Clear project search" onClick={clearProjectSearch}
+                      className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                      <X size={17} aria-hidden="true" />
+                    </button>
+                  )}
                 </div>
-              ))}
+                <p role="status" className="mt-3 text-center text-xs text-white/60">Showing {visibleProjects.length} of {projects.length} projects</p>
+              </div>
+              <div id="project-grid" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
+                {visibleProjects.map((item, i) => (
+                  <div
+                    key={item.repoName}
+                    className="opacity-0 min-w-0"
+                    style={{ animation: `fadeSlideUp 0.5s ease ${Math.min(i, 6) * 0.08}s forwards` }}
+                  >
+                    <ProjectCard item={item} />
+                  </div>
+                ))}
+              </div>
+              {visibleProjects.length === 0 && (
+                <div className="rounded-2xl border border-white/15 bg-white/[0.04] p-8 text-center">
+                  <Search aria-hidden="true" size={24} className="mx-auto mb-3 text-white/50" />
+                  <p className="font-semibold">No matching projects</p>
+                  <p className="mt-2 text-sm text-white/65">Try a different project name or technology.</p>
+                  <button type="button" onClick={clearProjectSearch}
+                    className="mt-4 min-h-11 rounded-full border border-white/25 bg-white/10 px-4 text-xs font-medium hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                    Show all projects
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
